@@ -71,7 +71,7 @@ class d3totpadminlogin extends AdminController
         $totp = $this->d3TotpGetTotpObject();
         $totp->loadByUserId($userId);
 
-        return $this->d3TotpGetSession()->hasVariable(d3totp_conf::SESSION_ADMIN_AUTH) == $userId ||
+        return $this->d3TotpGetSession()->getVariable(d3totp_conf::SESSION_ADMIN_AUTH) === $userId ||
             !$totp->isActive();
     }
 
@@ -225,7 +225,7 @@ class d3totpadminlogin extends AdminController
 
         return (
             $this->d3TotpGetSession()->getVariable(d3totp_conf::SESSION_ADMIN_AUTH) &&
-            $this->d3TotpGetSession()->getVariable(d3totp_conf::SESSION_ADMIN_AUTH) == $this->d3TotpGetSession()->getVariable(d3totp_conf::OXID_ADMIN_AUTH)
+            $this->d3TotpGetSession()->getVariable(d3totp_conf::SESSION_ADMIN_AUTH) === $this->d3TotpGetSession()->getVariable(d3totp_conf::OXID_ADMIN_AUTH)
         )
             || $totp->verify($user, $totpCode, $totpBcCode);
     }

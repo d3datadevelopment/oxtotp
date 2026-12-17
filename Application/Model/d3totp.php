@@ -314,8 +314,9 @@ class d3totp extends BaseModel
             if ($verified) {
                 $logger->info('TOTP code successful verified');
 
-                $this->assign(['lastacceptedtimeslice' => $acceptedSlice]);
-                $this->resetFailedAttempts();
+                if (!$this->acceptTimeSlice($acceptedSlice)) {
+                    throw oxNew(replayException::class);
+                }
 
                 return true;
             }
@@ -506,27 +507,67 @@ class d3totp extends BaseModel
             return;
         }
 
-        $failedAttempts =
-            (int) $this->getFieldData('failedattempts') + 1;
+        $lockedTime = date(
+            'Y-m-d H:i:s',
+            time() + self::LOCKTIME_IN_SECONDS
+        );
+
+        $this->getDbConnection()->executeStatement(
+            'UPDATE '.$this->getCoreTableName().'
+             SET failedattempts = failedattempts + 1,
+                 lockeduntil = CASE
+                     WHEN failedattempts + 1 >= ? THEN ?
+                     ELSE lockeduntil
+                 END
+             WHERE oxid = ?',
+            [self::LOCK_THRESHOLD, $lockedTime, $this->getId()]
+        );
+
+        $failedAttempts = (int) $this->getFieldData('failedattempts') + 1;
 
         TotpRegistry::getLogger()->info('register failed attempts', ['attempts' => $failedAttempts]);
-
-        $data = [
-            'failedattempts' => $failedAttempts,
-        ];
-
         if ($failedAttempts >= self::LOCK_THRESHOLD) {
-            $lockedTime = date(
-                'Y-m-d H:i:s',
-                time() + self::LOCKTIME_IN_SECONDS
-            );
-
             TotpRegistry::getLogger()->info('register locked time', ['locked until' => $lockedTime]);
+        }
+    }
 
-            $data['lockeduntil'] = $lockedTime;
+    /**
+     * Atomically accepts a time slice only if no request has accepted it yet.
+     */
+    protected function acceptTimeSlice(float $timeSlice): bool
+    {
+        if (!$this->getId()) {
+            return false;
         }
 
-        $this->assign($data);
-        $this->save();
+        if (!$this->isLoaded()) {
+            $this->assign([
+                'lastacceptedtimeslice' => $timeSlice,
+                'failedattempts' => 0,
+                'lockeduntil' => null,
+            ]);
+            $this->save();
+            return true;
+        }
+
+        $affectedRows = $this->getDbConnection()->executeStatement(
+            'UPDATE '.$this->getCoreTableName().'
+             SET lastacceptedtimeslice = ?, failedattempts = 0, lockeduntil = NULL
+             WHERE oxid = ?
+               AND (lastacceptedtimeslice IS NULL OR lastacceptedtimeslice < ?)',
+            [$timeSlice, $this->getId(), $timeSlice]
+        );
+
+        if (1 !== $affectedRows) {
+            return false;
+        }
+
+        $this->assign([
+            'lastacceptedtimeslice' => $timeSlice,
+            'failedattempts' => 0,
+            'lockeduntil' => null,
+        ]);
+
+        return true;
     }
 }

@@ -20,6 +20,7 @@ use D3\Totp\Core\Registry as TotpRegistry;
 use Doctrine\DBAL\Driver\Exception as DBALDriverException;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Doctrine\DBAL\Connection;
 use Exception;
 use OxidEsales\Eshop\Application\Model\User;
 use OxidEsales\Eshop\Core\Config;
@@ -29,6 +30,7 @@ use OxidEsales\Eshop\Core\Model\ListModel;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Internal\Container\ContainerFactory;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\QueryBuilderFactoryInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Database\ConnectionProviderInterface;
 use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\NotFoundExceptionInterface;
 
@@ -138,7 +140,11 @@ class d3backupcodelist extends ListModel
         foreach ($this->getArray() as $backupCode) {
             if (password_verify($code, $backupCode->getRawFieldData('backupcode'))) {
                 $logger->info('valid backup code found');
-                return $backupCode->delete();
+
+                return 1 === $this->getDbConnection()->executeStatement(
+                    'DELETE FROM '.$backupCode->getCoreTableName().' WHERE oxid = ? AND oxuserid = ?',
+                    [$backupCode->getId(), $this->d3GetUser()->getId()]
+                );
             }
         }
 
@@ -280,5 +286,10 @@ class d3backupcodelist extends ListModel
     public function getQueryBuilder(): QueryBuilder
     {
         return ContainerFactory::getInstance()->getContainer()->get(QueryBuilderFactoryInterface::class)->create();
+    }
+
+    public function getDbConnection(): Connection
+    {
+        return ContainerFactory::getInstance()->getContainer()->get(ConnectionProviderInterface::class)->get();
     }
 }

@@ -7,7 +7,6 @@ This module provides a 2-factor authentication (time-dependent one-time password
 
 ## Features
 
-- 2-factor authentication for logins in front- and backend in addition to username and password
 - Activation and setup possible in the front and back end
 - Authentication is shown for user accounts that have this enabled - otherwise the usual default login.
 - Access can be set up in the Auth app by scannable QR code or copyable character string

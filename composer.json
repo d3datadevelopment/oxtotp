@@ -40,7 +40,7 @@
     "php": ">=8.0",
     "ext-xmlwriter": "*",
     "ext-openssl": "*",
-    "oxid-esales/oxideshop-ce": "7.0 - 7.5",
+    "oxid-esales/oxideshop-ce": "7.0 - 7.6",
     "spomky-labs/otphp": "^11.0",
     "lcobucci/clock": "^2.2 || ^3",
     "bacon/bacon-qr-code": "^2.0 || ^3.0",

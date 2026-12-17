@@ -299,22 +299,36 @@ class d3totp extends BaseModel
 
         $clock = $this->getClock();
         $timestamp = $clock->now()->getTimestamp();
-        $acceptedSlice = floor(($timestamp + $this->leeway) / 30);
-
-        $this->assertReplayProtection($acceptedSlice);
         $this->assertNotLocked();
+
+        $totpObject = $this->getTotp($user, $seed);
+        $period = $totpObject->getPeriod();
+        $epoch = $totpObject->getEpoch();
+        $latestAcceptableSlice = intdiv($timestamp + $this->leeway - $epoch, $period);
+
+        $this->assertReplayProtection($latestAcceptableSlice);
 
         try {
             Assert::that($totp)->notBlank();
 
             $logger->info('verify OTP code against seed');
 
-            $verified = $this->getTotp($user, $seed)->verify($totp, $timestamp, $this->leeway);
+            $verifiedTimeSlice = null;
+            foreach ([$timestamp - $this->leeway, $timestamp, $timestamp + $this->leeway] as $candidateTimestamp) {
+                if ($candidateTimestamp < $epoch || !$totpObject->verify($totp, $candidateTimestamp, 0)) {
+                    continue;
+                }
 
-            if ($verified) {
+                $candidateSlice = intdiv($candidateTimestamp - $epoch, $period);
+                $verifiedTimeSlice = null === $verifiedTimeSlice
+                    ? $candidateSlice
+                    : max($verifiedTimeSlice, $candidateSlice);
+            }
+
+            if (null !== $verifiedTimeSlice) {
                 $logger->info('TOTP code successful verified');
 
-                if (!$this->acceptTimeSlice($acceptedSlice)) {
+                if (!$this->acceptTimeSlice((float) $verifiedTimeSlice)) {
                     throw oxNew(replayException::class);
                 }
 

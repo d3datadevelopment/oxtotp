@@ -75,10 +75,15 @@
                             {% include "message/inputvalidation.html.twig" with {aErrors: aErrors.oxuser__oxpassword} %}
                         </div>
 
-                        {{ script({
-                            add: include('@d3totp/tpl/d3_account_totp.js.twig'),
-                            dynamic: __oxid_include_dynamic
-                        }) }}
+                        {% set emptyCapture %}
+                            <script type="text/javascript">
+                                {% set d3JavaScript %}
+                                    {% include('@d3totp/tpl/d3_account_totp.js.twig')|trim %}
+                                {% endset %}
+                            </script>
+                        {% endset %}
+
+                        {{ script({ add: d3JavaScript.__toString(), dynamic: __oxid_include_dynamic }) }}
                     {% endif %}
 
                     {% if false == totp.getId() %}

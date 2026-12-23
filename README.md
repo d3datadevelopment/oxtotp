@@ -11,7 +11,7 @@ Dieses Modul stellt eine 2-Faktor-Authentisierung (zeitabhängiges Einmalpasswor
 - Authentisierung wird bei Benutzerkonten gezeigt, die dieses aktiviert haben - sonst die übliche Standardanmeldung
 - Einrichtung des Zugangs in der Auth-App kann durch scanbaren QR-Code oder kopierbare Zeichenkette erfolgen
 - Validierung der Einmalpassworte und Generierung der QR-Codes werden ausschließlich innerhalb des Shops durchgeführt - keine Kommunikation nach außen nötig
-- statische Backupcodes ermöglichen auch eine (begrenzte) Anmeldung ohne Zugang zum Generierungstool
+- einmal verwendbare Backupcodes ermöglichen auch eine (begrenzte) Anmeldung ohne Auth-App
 - für Adminbenutzer kann die Einrichtung des zweiten Faktors verpflichtend eingestellt werden
 
 ### Einrichtung
@@ -22,9 +22,17 @@ Dieses Modul stellt eine 2-Faktor-Authentisierung (zeitabhängiges Einmalpasswor
 ![Login Backend](assets/login_backend.png "Login Backend")
 ![Login Frontend](assets/login_frontend.png "Login Frontend")
 
+## Nutzung
+
+Nach der Aktivierung richten Shopkunden den zweiten Faktor in ihrem Konto ein. Admins können ihn in der Benutzerverwaltung konfigurieren. Die Einstellung zur verpflichtenden Admin-2FA befindet sich unter „Erweiterungen → Module → (D3) zweiter Faktor – Einmalpasswort → Einstell.“.
+
+Die Auth-App erzeugt alle 30 Sekunden einen neuen sechsstelligen Code. Das Modul berücksichtigt eine Zeitabweichung von bis zu zwei Sekunden. Bei der Einrichtung werden zehn Backupcodes erzeugt und angezeigt. Jeder Code ist einmal verwendbar; beim Erzeugen eines neuen Satzes werden noch vorhandene Codes ersetzt. Die Codes sollten sicher aufbewahrt werden.
+
+Nach fünf ungültigen Codeversuchen wird die OTP-Prüfung für 60 Sekunden gesperrt. Eine erfolgreiche OTP-Prüfung setzt den Fehlversuchszähler zurück.
+
 ## Systemanforderungen
 
-Dieses Paket erfordert einen mit Composer installierten OXID eShop in einer der folgenden Versionen:
+Dieses Paket erfordert PHP 8.1 oder höher und einen mit Composer installierten OXID eShop in einer der folgenden Versionen:
 
 - 7.0.x
 - 7.1.x
@@ -32,6 +40,7 @@ Dieses Paket erfordert einen mit Composer installierten OXID eShop in einer der 
 - 7.3.x
 - 7.4.x
 - 7.5.x
+- 7.6.x
 
 und dessen Anforderungen.
 
